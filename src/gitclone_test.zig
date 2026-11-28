@@ -70,6 +70,18 @@ test "parse SSH from custom host" {
     try testing.expectEqualStrings("project", result.repo);
 }
 
+test "parse SSH URL strips sourcehut leading tilde from org" {
+    const urls = [_][]const u8{
+        "git@git.sr.ht:~drewr/skynet",
+        "ssh://git@git.sr.ht/~drewr/skynet",
+    };
+    for (urls) |url| {
+        const result = try parseGitUrl(url);
+        try testing.expectEqualStrings("drewr", result.org);
+        try testing.expectEqualStrings("skynet", result.repo);
+    }
+}
+
 test "parse SSH protocol URL (ssh://) with Codeberg" {
     const result = try parseGitUrl("ssh://git@codeberg.org/ziglang/zig.git");
     try testing.expectEqualStrings("ziglang", result.org);
@@ -197,6 +209,7 @@ test "reject SSH with empty host" {
 
 test "reject empty org" {
     try testing.expectError(error.EmptyOrg, parseGitUrl("git@github.com:/repo.git"));
+    try testing.expectError(error.EmptyOrg, parseGitUrl("git@git.sr.ht:~/skynet"));
 }
 
 test "reject repo named only .git" {

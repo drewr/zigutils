@@ -62,7 +62,10 @@ fn parseHttp(url: []const u8) ParseError!GitUrl {
 
 fn parsePath(path: []const u8) ParseError!GitUrl {
     const slash_pos = mem.indexOfScalar(u8, path, '/') orelse return error.MissingPath;
-    const org = path[0..slash_pos];
+    var org = path[0..slash_pos];
+    // Sourcehut prefixes user-owned repos with a tilde (e.g. ~drewr/skynet);
+    // the tilde is part of the URL convention, not of the directory name.
+    if (mem.startsWith(u8, org, "~")) org = org[1..];
     if (org.len == 0) return error.EmptyOrg;
     var repo = path[slash_pos + 1 ..];
     if (repo.len == 0) return error.EmptyRepo;
