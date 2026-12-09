@@ -2,8 +2,11 @@
 
 ## Prerequisites
 
-- **Zig 0.18.0-dev.1311+3a0e028c5** (pinned in `flake.nix`)
+- **Zig 0.18.0-dev.1708+99ab0934a** (pinned in `flake.nix`)
 - **Nix** (optional, for reproducible builds and development shell)
+
+> **Note:** We use a dev build only until Zig 0.18.0 is released. Once it is,
+> we'll switch to tracking the 0.18 minor release and stop using dev builds.
 
 ## Building
 
