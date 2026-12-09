@@ -14,23 +14,23 @@
         # Zig dev build from https://ziglang.org/download/, pinned with
         # checksums for reproducible builds. Bundled as a virtual package
         # below so we don't depend on whatever nixpkgs happens to pin.
-        zigVersion = "0.18.0-dev.1311+3a0e028c5";
+        zigVersion = "0.18.0-dev.1708+99ab0934a";
         zigBuilds = {
           aarch64-darwin = {
             arch = "aarch64-macos";
-            sha256 = "sha256-lhPWQ6Fun0Lp4erZIaCoVOYIbtQVje99YGyDNQ6MWH8=";
+            sha256 = "sha256-BdPearUnv4YkrC73itnRZ8DiVSSXpwhEGJ+WyYiRLwE=";
           };
           x86_64-darwin = {
             arch = "x86_64-macos";
-            sha256 = "sha256-PsSbO/xXVMaImJKKuBhq+MlQ//n4kl+VG+bNBS7+3NI=";
+            sha256 = "sha256-3KOQavw3lOKNfaBxyISrtUy7mMrPsxlIxPkEtcLA7kk=";
           };
           x86_64-linux = {
             arch = "x86_64-linux";
-            sha256 = "sha256-hoAqzRwq5dHGq0voT7IHve7bGcjUSTgT4NAKcKRhOxI=";
+            sha256 = "sha256-DgxUELv0vcAdtT0+SMIIniVZJ0NLjzrt0i2TZ1Xb+Xk=";
           };
           aarch64-linux = {
             arch = "aarch64-linux";
-            sha256 = "sha256-I0U6jh1al6qzHr8fVaB962TgswPLxB/vOK4lZehi5wY=";
+            sha256 = "sha256-xPccBb5BeGJ+j6xl0zK1pofQ2ketQAUMN+RYKTM7Ips=";
           };
         };
         zigCfg = zigBuilds.${system} or
