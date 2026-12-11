@@ -20,14 +20,14 @@
         # toolchain) install cleanly. Hashes below track the v0.1.0
         # release artifacts.
         releaseHashes = {
-          x86_64-linux = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
-          aarch64-linux = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
-          aarch64-darwin = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+          x86_64-linux = "sha256-KpKA/j9J/fSouoohfkPapIkPnnCDb9EU9WdrG/sgFaU=";
+          aarch64-linux = "sha256-0t5TXuH4k3f8Onmf+Setnm6QPSkXNPT30424vp+fJRM=";
+          aarch64-darwin = "sha256-w2R6KsUBN5NGvVJptF6gaOBRfhItpKTUg0lV/g+1ekU=";
         };
         hasRelease = builtins.hasAttr system releaseHashes;
 
         releaseTarball = pkgs.fetchurl {
-          url = "https://git.sr.ht/~drewr/zigutils/releases/v${version}/zigutils-v${version}-${system}.tar.gz";
+          url = "https://git.sr.ht/~drewr/zigutils/refs/download/v${version}/zigutils-v${version}-${system}.tar.gz";
           sha256 = releaseHashes.${system};
         };
 
