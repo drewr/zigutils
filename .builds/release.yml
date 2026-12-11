@@ -26,9 +26,13 @@ packages:
 sources:
   - git@git.sr.ht:~drewr/zigutils
 
+secrets:
+  - sourcehut platform
+
 tasks:
   - build: |
       set -eu
+      job_home=$HOME
       cd zigutils
       export HOME=$(mktemp -d)
 
@@ -58,8 +62,15 @@ tasks:
       ls -l zigutils-v*.tar.gz
 
       tag=$(git describe --tags --exact-match 2>/dev/null || true)
-      if [ -n "$tag" ]; then
-        echo "tag $tag build without upload step (secrets not wired yet)"
-      else
+      if [ -z "$tag" ]; then
         echo "not a tag build; not uploading artifacts"
+        exit 0
       fi
+      if [ ! -s "$job_home/srht-token" ]; then
+        echo "srht-token secret not materialized; refusing to tag-build without upload" >&2
+        exit 1
+      fi
+      mkdir -p "$HOME/.config/hut"
+      printf 'instance "sr.ht" {\n\torigin "sr.ht"\n\taccess-token "%s"\n}\n' \
+        "$(cat "$job_home/srht-token")" > "$HOME/.config/hut/config"
+      hut git artifact upload -r zigutils --rev "$tag" zigutils-v*.tar.gz
