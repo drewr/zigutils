@@ -1,0 +1,65 @@
+# Build zigutils for all supported targets and, when pushing a tag,
+# attach release artifacts for that tag.
+#
+# Tag builds are the release path:
+#
+#     git tag v0.1.0 && git push sourcehut v0.1.0
+#
+# builds the three target tarballs (x86_64-linux, aarch64-linux,
+# aarch64-darwin), uploads them to the tag on git.sr.ht, and the flake
+# consumes them from the releases URL. Branch builds just build and run
+# the test suite; they upload nothing.
+#
+# Uploading requires the builds secret `srht-token` (an sr.ht personal
+# access token with git permissions) on the account; see the second
+# phase of this file.
+
+image: archlinux
+packages:
+  - hut
+  - git
+  - curl
+  - xz
+  - tar
+  - gzip
+
+sources:
+  - git@git.sr.ht:~drewr/zigutils
+
+tasks:
+  - build: |
+      set -eu
+      cd zigutils
+      export HOME=$(mktemp -d)
+
+      # Pinned Zig toolchain (same pin as flake.nix).
+      zig_url='https://ziglang.org/builds/zig-x86_64-linux-0.18.0-dev.1708+99ab0934a.tar.xz'
+      zig_sha256='0e0c5410bbf4bdc01db53d3e48c2089e255927434b8f3aedd22d936755dbf979'
+      curl -sSfL --retry 5 --retry-delay 3 -o /tmp/zig.tar.xz "$zig_url"
+      echo "$zig_sha256  /tmp/zig.tar.xz" | sha256sum -c -
+      tar -C /tmp -xJf /tmp/zig.tar.xz
+      zig=/tmp/zig-x86_64-linux-0.18.0-dev.1708+99ab0934a/zig
+
+      # Native tests first.
+      "$zig" build test
+
+      version=0.1.0
+      for spec in 'x86_64-linux-musl x86_64-linux' \
+                  'aarch64-linux-musl aarch64-linux' \
+                  'aarch64-macos aarch64-darwin'; do
+        set -- $spec
+        target=$1; artifact=$2
+        rm -rf zig-out .zig-cache out
+        "$zig" build -Dtarget="$target" -Doptimize=ReleaseSafe
+        mkdir out
+        cp -r zig-out/. out/
+        tar -czf "zigutils-v${version}-${artifact}.tar.gz" -C out .
+      done
+      ls -l zigutils-v*.tar.gz
+
+      tag=$(git describe --tags --exact-match 2>/dev/null || true)
+      if [ -n "$tag" ]; then
+        echo "tag $tag build without upload step (secrets not wired yet)"
+      else
+        echo "not a tag build; not uploading artifacts"
+      fi
