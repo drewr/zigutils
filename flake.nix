@@ -37,6 +37,9 @@
           pname = prog;
           inherit version;
           src = releaseTarball;
+          # The artifact tarball's only top-level entry is bin/; don't let
+          # the default unpackPhase cd into it.
+          sourceRoot = ".";
           installPhase = ''
             runHook preInstall
             mkdir -p $out/bin
