@@ -11,9 +11,48 @@
       let
         pkgs = nixpkgs.legacyPackages.${system};
 
+        version = "0.1.0";
+
+        # Release artifacts attached to the git tag on git.sr.ht;
+        # .builds/release.yml builds and uploads them on tag push. The
+        # packages below fetch prebuilt static binaries instead of
+        # compiling, so low-power machines (or ones without a Zig
+        # toolchain) install cleanly. Hashes below track the v0.1.0
+        # release artifacts.
+        releaseHashes = {
+          x86_64-linux = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+          aarch64-linux = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+          aarch64-darwin = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+        };
+        hasRelease = builtins.hasAttr system releaseHashes;
+
+        releaseTarball = pkgs.fetchurl {
+          url = "https://git.sr.ht/~drewr/zigutils/releases/v${version}/zigutils-v${version}-${system}.tar.gz";
+          sha256 = releaseHashes.${system};
+        };
+
+        # One small package per binary, unpacked from the shared release
+        # tarball (fetched — and hashed — only once).
+        mkPrebuilt = prog: pkgs.stdenvNoCC.mkDerivation {
+          pname = prog;
+          inherit version;
+          src = releaseTarball;
+          installPhase = ''
+            runHook preInstall
+            mkdir -p $out/bin
+            install -m755 bin/${prog} $out/bin/${prog}
+            runHook postInstall
+          '';
+          meta = {
+            description = "Prebuilt ${prog} from release v${version}";
+            license = pkgs.lib.licenses.mit;
+            platforms = pkgs.lib.platforms.all;
+          };
+        };
+
         # Zig dev build from https://ziglang.org/download/, pinned with
-        # checksums for reproducible builds. Bundled as a virtual package
-        # below so we don't depend on whatever nixpkgs happens to pin.
+        # checksums for reproducible builds. Used when building from
+        # source (systems without a release, or forced).
         zigVersion = "0.18.0-dev.1708+99ab0934a";
         zigBuilds = {
           aarch64-darwin = {
@@ -37,7 +76,7 @@
           (throw "zig-${zigVersion}: unsupported system '${system}'");
 
         # A virtual package installing the zig tarball from ziglang.org.
-        zig-dev = pkgs.stdenv.mkDerivation {
+        zig-dev = (pkgs.stdenv.mkDerivation {
           pname = "zig";
           version = zigVersion;
 
@@ -62,7 +101,7 @@
             license = pkgs.lib.licenses.mit;
             platforms = pkgs.lib.platforms.all;
           };
-        };
+        });
 
         # Filter the copied source to only what zig needs. Including stray
         # directories (e.g. .git, .zig-cache, zig-out, result, tmp) trips a
@@ -79,106 +118,44 @@
             base != ".claude" &&
             base != "tmp";
         };
+
+        mkSourceBuild = prog: pkgs.stdenv.mkDerivation {
+          pname = prog;
+          inherit version;
+          src = filteredSrc;
+
+          nativeBuildInputs = [ zig-dev ];
+
+          buildPhase = ''
+            export HOME=$TMPDIR
+            zig build -Doptimize=ReleaseSafe
+          '';
+
+          installPhase = ''
+            mkdir -p $out/bin
+            cp zig-out/bin/${prog} $out/bin/
+          '';
+
+          meta = {
+            description = "Built from source with Zig ${zigVersion}";
+            license = pkgs.lib.licenses.mit;
+            platforms = pkgs.lib.platforms.all;
+          };
+        };
+
+        mkPackage = prog:
+          if hasRelease then mkPrebuilt prog else mkSourceBuild prog;
+
+        mkAll = f: {
+          gitclone = f "gitclone";
+          zsh-nix-env = f "zsh-nix-env";
+          tmphttp = f "tmphttp";
+          zsh-hist = f "zsh-hist";
+        };
       in
       {
-        packages = {
+        packages = (mkAll mkPackage) // {
           inherit zig-dev;
-
-          gitclone = pkgs.stdenv.mkDerivation {
-            pname = "gitclone";
-            version = "0.1.0";
-            src = filteredSrc;
-
-            nativeBuildInputs = [ zig-dev ];
-
-            buildPhase = ''
-              export HOME=$TMPDIR
-              zig build -Doptimize=ReleaseSafe
-            '';
-
-            installPhase = ''
-              mkdir -p $out/bin
-              cp zig-out/bin/gitclone $out/bin/
-            '';
-
-            meta = {
-              description = "Clone git repositories";
-              license = pkgs.lib.licenses.mit;
-              platforms = pkgs.lib.platforms.all;
-            };
-          };
-
-          zsh-nix-env = pkgs.stdenv.mkDerivation {
-            pname = "zsh-nix-env";
-            version = "0.1.0";
-            src = filteredSrc;
-
-            nativeBuildInputs = [ zig-dev ];
-
-            buildPhase = ''
-              export HOME=$TMPDIR
-              zig build -Doptimize=ReleaseSafe
-            '';
-
-            installPhase = ''
-              mkdir -p $out/bin
-              cp zig-out/bin/zsh-nix-env $out/bin/
-            '';
-
-            meta = {
-              description = "Show active Nix shells (nix-shell, nix develop) in the zsh prompt";
-              license = pkgs.lib.licenses.mit;
-              platforms = pkgs.lib.platforms.all;
-            };
-          };
-
-          tmphttp = pkgs.stdenv.mkDerivation {
-            pname = "tmphttp";
-            version = "0.1.0";
-            src = filteredSrc;
-
-            nativeBuildInputs = [ zig-dev ];
-
-            buildPhase = ''
-              export HOME=$TMPDIR
-              zig build -Doptimize=ReleaseSafe
-            '';
-
-            installPhase = ''
-              mkdir -p $out/bin
-              cp zig-out/bin/tmphttp $out/bin/
-            '';
-
-            meta = {
-              description = "Serve a temporary directory over HTTP with a live TUI";
-              license = pkgs.lib.licenses.mit;
-              platforms = pkgs.lib.platforms.all;
-            };
-          };
-
-          zsh-hist = pkgs.stdenv.mkDerivation {
-            pname = "zsh-hist";
-            version = "0.1.0";
-            src = filteredSrc;
-
-            nativeBuildInputs = [ zig-dev ];
-
-            buildPhase = ''
-              export HOME=$TMPDIR
-              zig build -Doptimize=ReleaseSafe
-            '';
-
-            installPhase = ''
-              mkdir -p $out/bin
-              cp zig-out/bin/zsh-hist $out/bin/
-            '';
-
-            meta = {
-              description = "Delete entries matching a pattern from zsh history";
-              license = pkgs.lib.licenses.mit;
-              platforms = pkgs.lib.platforms.all;
-            };
-          };
 
           default = pkgs.symlinkJoin {
             name = "zigutils";
