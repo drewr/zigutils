@@ -354,10 +354,10 @@ fn handleConnection(state: *State, stream: net.Stream) void {
             if (is_index and wantsPlainText(&request)) {
                 var txt_buf: [512]u8 = undefined;
                 const txt = plainTextInfo(state, src_ip, &txt_buf);
+                _ = state.requests.fetchAdd(1, .monotonic);
                 request.respond(txt, .{
                     .extra_headers = &.{.{ .name = "Content-Type", .value = "text/plain; charset=utf-8" }},
                 }) catch {};
-                _ = state.requests.fetchAdd(1, .monotonic);
                 logRequest(state, method, target, 200, txt.len, src_ip);
                 continue;
             }
@@ -377,11 +377,10 @@ fn handleConnection(state: *State, stream: net.Stream) void {
             };
             defer state.gpa.free(file_contents);
 
+            _ = state.requests.fetchAdd(1, .monotonic);
             request.respond(file_contents, .{
                 .extra_headers = &.{.{ .name = "Content-Type", .value = contentType(sub.?) }},
             }) catch {};
-
-            _ = state.requests.fetchAdd(1, .monotonic);
             logRequest(state, method, target, 200, file_contents.len, src_ip);
         } else {
             if (!mem.eql(u8, sub.?, "index.html")) {
@@ -396,19 +395,18 @@ fn handleConnection(state: *State, stream: net.Stream) void {
             if (wantsPlainText(&request)) {
                 var txt_buf: [512]u8 = undefined;
                 const txt = plainTextInfo(state, src_ip, &txt_buf);
+                _ = state.requests.fetchAdd(1, .monotonic);
                 request.respond(txt, .{
                     .extra_headers = &.{.{ .name = "Content-Type", .value = "text/plain; charset=utf-8" }},
                 }) catch {};
-                _ = state.requests.fetchAdd(1, .monotonic);
                 logRequest(state, method, target, 200, txt.len, src_ip);
                 continue;
             }
 
+            _ = state.requests.fetchAdd(1, .monotonic);
             request.respond(state.cfg.content, .{
                 .extra_headers = &.{.{ .name = "Content-Type", .value = "text/html; charset=utf-8" }},
             }) catch {};
-
-            _ = state.requests.fetchAdd(1, .monotonic);
             logRequest(state, method, target, 200, state.cfg.content.len, src_ip);
         }
     }
