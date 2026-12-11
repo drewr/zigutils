@@ -82,3 +82,30 @@ nix run .#zsh-nix-env       # runs zsh-nix-env
 | `-Dtarget=<triple>` | Build target | native |
 
 Optimization modes: `Debug`, `ReleaseSafe`, `ReleaseFast`, `ReleaseSmall`
+
+## Prebuilt releases
+
+`packages.<system>.*` are **prebuilt static binaries** fetched from the
+release artifacts attached to the git tag on git.sr.ht
+(`.builds/release.yml` builds them on tag push and uploads them with
+`hut git artifact upload`). Nothing compiles Zig on install; low-power
+or memory-constrained machines work fine. Systems without a release fall
+back to building from source (x86_64-darwin).
+
+### Cutting a release
+
+1. Bump `version` in `flake.nix` and the `version=` in `.builds/release.yml`.
+2. Merge the changes to `main`; CI runs build + tests.
+3. `git tag v<version> && git push sourcehut v<version>`
+4. CI (archlinux) builds static tarballs for `x86_64-linux`,
+   `aarch64-linux` (musl) and `aarch64-darwin` (Mach-O arm64), then
+   uploads `zigutils-v<version>-<system>.tar.gz` to the tag.
+5. Download the artifacts, compute `nix hash file --type sha256 --sri`
+   for each, and update `releaseHashes` in `flake.nix`. Commit + push.
+
+Requirements for the upload step: the builds secret `srht-token` (an
+sr.ht personal access token with git permissions) on the account. sr.ht
+materializes it in jobs as `~/srht-token`.
+
+Note: the aarch64-darwin artifact is cross-compiled from Linux and is
+not exercised on real hardware before release.
