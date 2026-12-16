@@ -37,12 +37,12 @@ tasks:
       export HOME=$(mktemp -d)
 
       # Pinned Zig toolchain (same pin as flake.nix).
-      zig_url='https://ziglang.org/builds/zig-x86_64-linux-0.18.0-dev.1708+99ab0934a.tar.xz'
-      zig_sha256='0e0c5410bbf4bdc01db53d3e48c2089e255927434b8f3aedd22d936755dbf979'
+      zig_url='https://ziglang.org/builds/zig-x86_64-linux-0.18.0-dev.1813+f034c7617.tar.xz'
+      zig_sha256='05e6f900c88475a55278cbea1bd8c561109845a7a1e506b9657796374024df30'
       curl -sSfL --retry 5 --retry-delay 3 -o /tmp/zig.tar.xz "$zig_url"
       echo "$zig_sha256  /tmp/zig.tar.xz" | sha256sum -c -
       tar -C /tmp -xJf /tmp/zig.tar.xz
-      zig=/tmp/zig-x86_64-linux-0.18.0-dev.1708+99ab0934a/zig
+      zig=/tmp/zig-x86_64-linux-0.18.0-dev.1813+f034c7617/zig
 
       # Native tests first.
       "$zig" build test
